@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Semáforo de la violencia</title>
+<style>
+:root{--green:#168544;--yellow:#e3a900;--red:#d93636;--ink:#20242b;--muted:#626b76;--paper:#f4f7fb}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:850px;margin:auto;padding:22px 16px 48px}
+header{text-align:center;padding:16px 8px 22px}h1{font-size:clamp(1.8rem,5vw,2.6rem);margin:.2em 0}h2{margin:.1em 0 .6em}p{margin:.35em 0}
+.sub{color:var(--muted)}.card{background:white;border-radius:20px;padding:20px;margin:14px 0;box-shadow:0 5px 22px #17203312}
+.actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:14px}
+button{border:0;border-radius:12px;padding:12px 16px;font-weight:700;font-size:1rem;cursor:pointer;background:#24364b;color:white}
+button.secondary{background:#e8edf4;color:#24364b}button:disabled{opacity:.45;cursor:not-allowed}
+.lights{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin:16px 0}
+.light{width:110px;height:110px;border-radius:50%;display:grid;place-items:center;color:#171717;font-weight:800;border:5px solid #252a31;cursor:pointer;box-shadow:inset 0 0 0 3px #ffffff55}
+.light[aria-pressed=true]{outline:4px solid #263445;outline-offset:4px}
+.green{background:#31c66a}.yellow{background:#ffd447}.red{background:#f04d4d}
+.info{border-left:7px solid #aab3bf;padding:12px 15px;background:#f5f7fa;border-radius:10px;margin-top:12px}
+.info.greenBorder{border-color:var(--green)}.info.yellowBorder{border-color:var(--yellow)}.info.redBorder{border-color:var(--red)}
+.pill{display:inline-block;border-radius:99px;padding:4px 10px;background:#edf1f6;font-size:.9rem;font-weight:700}
+.question{font-size:1.35rem;font-weight:750;margin:12px 0 18px}
+.options{display:grid;gap:10px}.options button{text-align:left;background:#f0f3f7;color:#20242b;border:2px solid transparent}.options button:hover{border-color:#7c8da3}
+.feedback{padding:14px;border-radius:12px;background:#f1f5f9;margin-top:14px}
+.progress{height:9px;background:#e5eaf0;border-radius:99px;overflow:hidden}.progress span{display:block;height:100%;background:#168544;width:0}
+footer{color:var(--muted);font-size:.9rem;text-align:center;margin-top:22px}
+@media(min-width:620px){.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}.two .card{margin:0}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="pill">APRENDE · IDENTIFICA · PIDE AYUDA</div>
+  <h1>🚦 Semáforo de la violencia</h1>
+  <p class="sub">Una actividad interactiva para reconocer relaciones sanas, señales de alerta y situaciones de violencia.</p>
+  <div class="actions" style="justify-content:center">
+    <button id="readIntro">🔊 Escuchar presentación</button>
+    <button class="secondary" id="stopVoice">■ Detener voz</button>
+  </div>
+</header>
+<section class="two">
+  <div class="card">
+    <h2>1. Conoce los colores</h2>
+    <p class="sub">Selecciona una luz para escuchar y leer su significado.</p>
+    <div class="lights" aria-label="Semáforo">
+      <button class="light red" data-color="red" aria-pressed="false">ROJO</button>
+      <button class="light yellow" data-color="yellow" aria-pressed="false">AMARILLO</button>
+      <button class="light green" data-color="green" aria-pressed="false">VERDE</button>
+    </div>
+    <div id="colorInfo" class="info" aria-live="polite">
+      <strong>Elige una luz</strong><p>Aquí aparecerá su significado.</p>
+    </div>
+  </div>
+  <div class="card">
+    <h2>2. ¿Cómo detectar la violencia?</h2>
+    <p>Escucha cada situación y elige el color que corresponda. Al comprobar tu respuesta, el programa te explicará por qué.</p>
+    <div class="actions">
+      <button id="startQuiz">Comenzar juego ▶</button>
+      <button class="secondary" id="repeatQuestion" disabled>🔊 Repetir situación</button>
+    </div>
+    <p class="sub" style="margin-top:14px">También puedes usar el botón de voz para escuchar las explicaciones.</p>
+  </div>
+</section>
+<section class="card" id="game" hidden>
+  <div style="display:flex;justify-content:space-between;gap:12px;align-items:center">
+    <h2>Juego de situaciones</h2><span class="pill" id="counter">Situación 1 de 7</span>
+  </div>
+  <div class="progress"><span id="progress"></span></div>
+  <p class="question" id="question"></p>
+  <div class="options">
+    <button data-answer="green">🟢 Verde — Relación sana</button>
+    <button data-answer="yellow">🟡 Amarillo — Señal de alerta</button>
+    <button data-answer="red">🔴 Rojo — Violencia</button>
+  </div>
+  <div class="feedback" id="feedback" aria-live="polite" hidden></div>
+  <div class="actions">
+    <button id="next" disabled>Siguiente →</button>
+    <button class="secondary" id="speakFeedback" disabled>🔊 Escuchar explicación</button>
+  </div>
+</section>
+<section class="card" id="final" hidden aria-live="polite">
+  <h2>🎉 ¡Terminaste!</h2>
+  <p id="score" class="question"></p>
+  <p>Recuerda:</p>
+  <ul>
+    <li>🟢 Verde: respeto, confianza y libertad.</li>
+    <li>🟡 Amarillo: comportamientos de control o alerta.</li>
+    <li>🔴 Rojo: acciones que dañan, intimidan o ponen en peligro.</li>
+  </ul>
+  <p>Si alguien te golpea, te empuja, te amenaza o te hace sentir inseguridad, busca apoyo de una persona adulta de confianza. No tienes que esperar a que vuelva a ocurrir para pedir ayuda.</p>
+  <div class="actions"><button id="again">Volver a jugar ↻</button><button class="secondary" id="speakFinal">🔊 Escuchar conclusión</button></div>
+</section>
+<section class="card">
+  <h2>Compartir la actividad</h2>
+  <p>Este archivo funciona sin instalar una aplicación y puede abrirse en un navegador. Puedes compartir el archivo HTML por mensaje o correo. Para compartir un enlace público, primero hay que publicarlo en un servicio de alojamiento web.</p>
+  <div class="actions"><button id="share">Compartir…</button><button class="secondary" id="copyTip">Copiar instrucciones para compartir</button></div>
+  <p class="sub" id="shareStatus" aria-live="polite"></p>
+</section>
+<footer>Material educativo. La voz depende de las voces disponibles en el dispositivo y de que el navegador permita lectura en voz alta.</footer>
+</main>
+<script>
+const colors={
+ red:{title:"🔴 ROJO — Violencia",cls:"redBorder",text:"Son acciones que dañan, intimidan o ponen en peligro a una persona. Por ejemplo: golpes, empujones, amenazas, insultos o agresiones. Busca un lugar seguro y pide ayuda a una persona adulta de confianza."},
+ yellow:{title:"🟡 AMARILLO — Señales de alerta",cls:"yellowBorder",text:"Son comportamientos que pueden indicar control o falta de respeto, como celos excesivos, revisar tu celular sin permiso o querer decidir con quién convives. Pon límites y habla con alguien de confianza."},
+ green:{title:"🟢 VERDE — Relaciones sanas",cls:"greenBorder",text:"Hay respeto, confianza y buena comunicación. Puedes expresar tus opiniones, tomar decisiones y decir que no sin miedo."}
+};
+const situations=[
+ {q:"Una persona te golpea o te empuja.",a:"red",why:"Es violencia física. Nadie tiene derecho a golpearte ni empujarte. Busca apoyo y un lugar seguro."},
+ {q:"Una persona respeta tus decisiones y escucha tus opiniones.",a:"green",why:"Es una señal de respeto y comunicación sana."},
+ {q:"Alguien revisa tu celular y quiere controlar con quién hablas.",a:"yellow",why:"Es una señal de control. Tienes derecho a tu privacidad y a relacionarte con otras personas."},
+ {q:"Alguien te insulta o te humilla constantemente.",a:"red",why:"Es violencia verbal y emocional. No es tu culpa y mereces recibir un trato respetuoso."},
+ {q:"Alguien se enoja o te hace sentir culpable cuando convives con otras personas.",a:"yellow",why:"Puede ser una señal de celos y control. Las relaciones sanas permiten tener amistades y actividades propias."},
+ {q:"Puedes expresar que no estás de acuerdo sin sentir miedo.",a:"green",why:"Poder hablar con libertad y respeto es parte de una relación sana."},
+ {q:"Alguien te amenaza para obligarte a hacer algo.",a:"red",why:"Las amenazas son violencia. Aléjate si puedes hacerlo con seguridad y busca ayuda de una persona adulta de confianza."}
+];
+let index=0,answered=false,score=0,lastText="";
+const $=id=>document.getElementById(id);
+function speak(text){lastText=text;if(!("speechSynthesis" in window)){alert("Tu navegador no permite lectura en voz alta. Prueba abrirlo en Chrome.");return;}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang="es-MX";u.rate=.94;speechSynthesis.speak(u);}
+function stop(){if("speechSynthesis" in window)speechSynthesis.cancel();}
+$("readIntro").onclick=()=>speak("Bienvenida y bienvenido al semáforo de la violencia. Primero conocerás los tres colores. Después escucharás situaciones y elegirás si son verdes, amarillas o rojas. Al final verás tu resultado y algunos consejos para pedir ayuda.");
+window.addEventListener("load",()=>{setTimeout(()=>speak("Bienvenida y bienvenido al semáforo de la violencia. Primero conocerás los tres colores. Después escucharás situaciones y elegirás si son verdes, amarillas o rojas. Al final verás tu resultado y algunos consejos para pedir ayuda."),700);});
+$("stopVoice").onclick=stop;
+document.querySelectorAll("[data-color]").forEach(b=>b.onclick=()=>{
+ const key=b.dataset.color, item=colors[key];
+ document.querySelectorAll("[data-color]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));
+ $("colorInfo").className="info "+item.cls;
+ $("colorInfo").innerHTML="<strong>"+item.title+"</strong><p>"+item.text+"</p>";
+ speak(item.title+". "+item.text);
+});
+function showQuestion(){
+ answered=false;const s=situations[index];
+ $("counter").textContent=`Situación ${index+1} de ${situations.length}`;
+ $("progress").style.width=((index)/situations.length*100)+"%";
+ $("question").textContent=s.q;$("feedback").hidden=true;
+ $("next").disabled=true;$("speakFeedback").disabled=true;
+ document.querySelectorAll("[data-answer]").forEach(b=>b.disabled=false);
+ $("repeatQuestion").disabled=false;
+ speak("Situación "+(index+1)+". "+s.q+" ¿Es verde, amarillo o rojo?");
+}
+$("startQuiz").onclick=()=>{$("game").hidden=false;$("final").hidden=true;index=0;score=0;showQuestion();$("game").scrollIntoView({behavior:"smooth",block:"start"});};
+$("repeatQuestion").onclick=()=>speak(situations[index].q+" ¿Es verde, amarillo o rojo?");
+document.querySelectorAll("[data-answer]").forEach(b=>b.onclick=()=>{
+ if(answered)return;answered=true;
+ const s=situations[index],chosen=b.dataset.answer,correct=chosen===s.a;if(correct)score++;
+ document.querySelectorAll("[data-answer]").forEach(x=>x.disabled=true);
+ const label={green:"Verde",yellow:"Amarillo",red:"Rojo"}[s.a];
+ $("feedback").hidden=false;
+ $("feedback").innerHTML=`<strong>${correct?"¡Correcto!":"La respuesta correcta es "+label+"."}</strong><p>${s.why}</p>`;
+ $("next").disabled=false;$("speakFeedback").disabled=false;
+ $("progress").style.width=((index+1)/situations.length*100)+"%";
+ speak((correct?"¡Correcto! ":"La respuesta correcta es "+label+". ")+s.why);
+});
+$("speakFeedback").onclick=()=>{const s=situations[index];speak("La respuesta correcta es "+({green:"verde",yellow:"amarillo",red:"rojo"}[s.a])+". "+s.why);};
+$("next").onclick=()=>{
+ if(index<situations.length-1){index++;showQuestion();}
+ else{$("game").hidden=true;$("final").hidden=false;$("score").textContent=`Obtuviste ${score} de ${situations.length} respuestas correctas.`;$("progress").style.width="100%";$("final").scrollIntoView({behavior:"smooth"});speak("Terminaste el juego. Obtuviste "+score+" de "+situations.length+" respuestas correctas. Recuerda que mereces respeto y seguridad. Si alguien te lastima o te amenaza, pide ayuda a una persona adulta de confianza.");}
+};
+$("again").onclick=()=>{$("startQuiz").click();};
+$("speakFinal").onclick=()=>speak("Recuerda: verde significa respeto y confianza. Amarillo significa señales de alerta. Rojo significa violencia. Si alguien te golpea, te empuja o te amenaza, busca apoyo de una persona adulta de confianza. Mereces respeto y seguridad.");
+$("share").onclick=async()=>{
+ const status=$("shareStatus");
+ if(navigator.share){try{await navigator.share({title:"Semáforo de la violencia",text:"Actividad interactiva para reconocer señales de violencia. Abre el archivo HTML en un navegador."});status.textContent="Se abrió el menú para compartir. Adjunta también el archivo HTML.";}catch(e){status.textContent="Puedes compartir el archivo HTML como adjunto."}}
+ else status.textContent="En este dispositivo, usa el menú de compartir archivos y selecciona el archivo HTML.";
+};
+$("copyTip").onclick=async()=>{
+ const t="Para abrir el Semáforo de la violencia: descarga el archivo HTML, ábrelo con un navegador como Chrome y comparte ese mismo archivo como adjunto para que otras personas también lo abran.";
+ try{await navigator.clipboard.writeText(t);$("shareStatus").textContent="Instrucciones copiadas.";}catch(e){$("shareStatus").textContent=t;}
+};
+</script>
+</body>
+</html>
